@@ -307,7 +307,7 @@ class Mnemo
      */
     protected static function _sortByDesc($a, $b)
     {
-        return strcoll($a['desc'], $b['desc']);
+        return Horde\Util\Collation::compare($a['desc'], $b['desc']);
     }
 
     /**
@@ -348,7 +348,7 @@ class Mnemo
             $bowner = $bshare->get('name');
         }
 
-        return strcoll($aowner, $bowner);
+        return Horde\Util\Collation::compare($aowner, $bowner);
     }
 
     /**

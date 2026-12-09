@@ -77,6 +77,11 @@ if (is_null($actionID)) {
     Horde::url('list.php', true)->redirect();
 }
 
+/* Editor state. save_memo reaches this view without setting these. */
+$show_passphrase = false;
+$memo_encrypted = false;
+$title = _("New Note");
+
 /* Run through the action handlers. */
 switch ($actionID) {
     case 'add_memo':
@@ -160,6 +165,7 @@ switch ($actionID) {
                 _("Access denied saving note to this notepad."),
                 'horde.error'
             );
+            Horde::url('list.php', true)->redirect();
         } elseif ($memo_passphrase != $memo_passphrase2) {
             $notification->push(_("The passwords don't match."), 'horde.error');
             if (empty($memo_id)) {
@@ -241,9 +247,18 @@ switch ($actionID) {
             }
         }
 
-        /* Return to the notepad view. */
+        /* Return to the notepad view, or stay on the editor after Save.
+         * Keep the submitted body: reloading an encrypted note would replace
+         * it with a passphrase prompt. */
         if (!Util::getFormData('save_only')) {
             Horde::url('list.php', true)->redirect();
+        }
+        $show_passphrase = false;
+        $memo_encrypted = strlen((string) $memo_passphrase) > 0
+            || Util::getFormData('memo_encrypt') == 'on';
+        if (!empty($memo_id)) {
+            $actionID = 'modify_memo';
+            $title = sprintf(_("Edit: %s"), $memo_desc);
         }
         break;
 

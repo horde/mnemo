@@ -1,5 +1,6 @@
 <?php
 
+use Horde\Mnemo\Note\SavePolicy;
 use Horde\Util\Util;
 
 /**
@@ -160,13 +161,38 @@ switch ($actionID) {
         // Save the memolist in case saving fails Bug: 12855
         $memolist_id = $notepad_target;
 
-        if (!getShare($notepad_target)->hasPermission($user, Horde_Perms::EDIT)) {
-            $notification->push(
-                _("Access denied saving note to this notepad."),
-                'horde.error'
-            );
-            Horde::url('list.php', true)->redirect();
-        } elseif ($memo_passphrase != $memo_passphrase2) {
+        /* Both notepad IDs come from the request. An existing note is
+         * read from and written to $memolist_original, so that notepad
+         * needs the same EDIT permission as the target; a move
+         * additionally needs DELETE on the original notepad. */
+        $saveCheck = (new SavePolicy())->check(
+            $user,
+            getShare($notepad_target),
+            empty($memo_id) ? null : getShare($memolist_original)
+        );
+        switch ($saveCheck) {
+            case SavePolicy::DENIED_TARGET:
+                $notification->push(
+                    _("Access denied saving note to this notepad."),
+                    'horde.error'
+                );
+                Horde::url('list.php', true)->redirect();
+                break;
+
+            case SavePolicy::DENIED_ORIGINAL:
+                $notification->push(_("Access denied editing note."), 'horde.error');
+                Horde::url('list.php', true)->redirect();
+                break;
+
+            case SavePolicy::DENIED_MOVE:
+                /* The user may edit the note but not remove it from its
+                 * notepad: keep it where it is and save it there. */
+                $notification->push(_("Access denied moving the note."), 'horde.error');
+                $memolist_id = $notepad_target = $memolist_original;
+                break;
+        }
+
+        if ($memo_passphrase != $memo_passphrase2) {
             $notification->push(_("The passwords don't match."), 'horde.error');
             if (empty($memo_id)) {
                 $title = _("New Note");
@@ -192,14 +218,11 @@ switch ($actionID) {
                 $storage = $injector->getInstance('Mnemo_Factory_Driver')
                     ->create($memolist_original);
                 if ($memolist_original != $notepad_target) {
-                    /* Moving the note to another notepad. */
-                    if (!getShare($memolist_original)->hasPermission($user, Horde_Perms::DELETE)) {
-                        $notification->push(_("Access denied moving the note."), 'horde.error');
-                    } else {
-                        $storage->move($memo_id, $notepad_target);
-                        $storage = $injector->getInstance('Mnemo_Factory_Driver')
-                            ->create($notepad_target);
-                    }
+                    /* Moving the note to another notepad. DELETE on the
+                     * original notepad was checked by SavePolicy above. */
+                    $storage->move($memo_id, $notepad_target);
+                    $storage = $injector->getInstance('Mnemo_Factory_Driver')
+                        ->create($notepad_target);
                 }
                 $memo_desc = $storage->getMemoDescription($memo_body);
                 if (!strlen($memo_passphrase)

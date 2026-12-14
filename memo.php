@@ -286,14 +286,18 @@ switch ($actionID) {
         break;
 
     case 'delete_memos':
-        /* Delete the note if we're provided with a valid note ID. */
-        if (!is_null($memo_id) && Mnemo::getMemo($memolist_id, $memo_id)) {
+        /* Delete the note if we're provided with a valid note ID. Check
+         * the permission before touching the note so that the response
+         * does not reveal whether a note exists in a foreign notepad. */
+        if (!is_null($memo_id)) {
             if (getShare($memolist_id)->hasPermission($user, Horde_Perms::DELETE)) {
                 $storage = $injector->getInstance('Mnemo_Factory_Driver')
                     ->create($memolist_id);
                 try {
                     $storage->delete($memo_id);
                     $notification->push(_("The note was deleted."), 'horde.success');
+                } catch (Horde_Exception_NotFound $e) {
+                    $notification->push(_("Note not found."), 'horde.error');
                 } catch (Mnemo_Exception $e) {
                     $notification->push(sprintf(_("There was an error removing the note: %s"), $e->getMessage()), 'horde.warning');
                 }

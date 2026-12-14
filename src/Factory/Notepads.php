@@ -68,9 +68,13 @@ class Notepads
                         $params['identity'] = $this->_injector->getInstance('Horde_Core_Factory_Identity')->create();
                         break;
                 }
+                $user = $GLOBALS['registry']->getAuth();
+                if ($user === false) {
+                    $user = '';
+                }
                 $this->_instances[$driver] = new $class(
                     $GLOBALS['mnemo_shares'],
-                    $GLOBALS['registry']->getAuth(),
+                    $user,
                     $params
                 );
             } else {

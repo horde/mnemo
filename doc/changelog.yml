@@ -1,4 +1,14 @@
 ---
+5.0.2:
+  api: 5.0.2
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-15
+  license:
+    identifier: Apache-1.1
+    uri: https://spdx.org/licenses/Apache-1.1.html
+  notes: 'fix(mnemo): check the delete permission before reading the note'
 5.0.1:
   api: 5.0.1
   state:
